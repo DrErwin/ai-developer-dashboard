@@ -1,7 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { checkMacOSFullDiskAccess } from "./macosPermissions.js";
 
-describe("checkMacOSFullDiskAccess", () => {
+// macOS-only module (Full Disk Access probing); the path expectations assume
+// POSIX semantics, so the whole suite is skipped on other platforms.
+const describeMac = process.platform === "darwin" ? describe : describe.skip;
+
+describeMac("checkMacOSFullDiskAccess", () => {
   it("returns granted when the protected probe can be read", () => {
     const result = checkMacOSFullDiskAccess({ probe: () => undefined });
 

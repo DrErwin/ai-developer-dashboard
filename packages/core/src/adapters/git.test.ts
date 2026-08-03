@@ -21,6 +21,10 @@ function fwd(p: string): string {
   return p.replace(/\\/g, "/");
 }
 
+// macOS-only behavior (protected-folder grouping, serialized TCC probes) uses
+// host path semantics, so these tests only run on a real Mac.
+const itMac = process.platform === "darwin" ? it : it.skip;
+
 describe("GitAdapter", () => {
   let repo: string;
   beforeEach(() => {
@@ -88,7 +92,7 @@ describe("GitAdapter", () => {
     expect(calls).toEqual([["status", "-b", "--porcelain=v1"]]);
   });
 
-  it("serializes macOS scans and stops a protected folder after the first denial", async () => {
+  itMac("serializes macOS scans and stops a protected folder after the first denial", async () => {
     const calls: Array<{ cwd: string; command: string }> = [];
     const runner: GitRunner = async (cwd, args) => {
       calls.push({ cwd, command: args[0]! });
@@ -133,7 +137,7 @@ describe("GitAdapter", () => {
 });
 
 describe("macOS permission helpers", () => {
-  it("groups projects by protected home-folder category without touching disk", () => {
+  itMac("groups projects by protected home-folder category without touching disk", () => {
     expect(macProtectedFolderRoot("/Users/test/Documents/a", "/Users/test")).toBe(
       path.normalize("/Users/test/Documents"),
     );
