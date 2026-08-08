@@ -1,6 +1,6 @@
 {
   "name": "@ai-dashboard/desktop",
-  "version": "1.3.1",
+  "version": "1.4.0",
   "private": true,
   "type": "module",
   "main": "dist/main.cjs",
@@ -30,7 +30,7 @@
     "artifactName": "AI-Developer-Dashboard-v${version}-setup-${arch}.${ext}",
     "asar": true,
     "directories": {
-      "output": "../../dist/v1.3.0"
+      "output": "../../dist/v1.4.0"
     },
     "files": [
       "dist/main.cjs",
