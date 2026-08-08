@@ -19,6 +19,7 @@ import {
 } from "@ai-dashboard/core/node";
 import { decodePath } from "./pathParam.js";
 import { listModels as defaultListModels } from "./models.js";
+import { checkOpenAICompatibleConnection as defaultCheckConnection } from "./synth/openaiCompatible.js";
 
 export interface ServerDeps {
   config: DashboardConfig;
@@ -33,6 +34,12 @@ export interface ServerDeps {
   version?: string;
   /** List available models from an OpenAI-compatible endpoint (settings page). */
   listModels?: (requestUrl: string, apiKey: string) => Promise<string[]>;
+  /** Check the current, unsaved URL + key + model with a minimal completion. */
+  checkConnection?: (
+    requestUrl: string,
+    apiKey: string,
+    model: string,
+  ) => Promise<{ model: string }>;
 }
 
 export interface RefreshSynthesisSummary {
@@ -421,6 +428,33 @@ export function createApp(deps: ServerDeps): Hono {
       return c.json({ models });
     } catch (error) {
       const message = error instanceof Error ? error.message : "拉取模型列表失败";
+      return c.json({ error: message }, 502);
+    }
+  });
+
+  api.post("/check-connection", async (c) => {
+    const body = (await c.req.json().catch(() => ({}))) as {
+      requestUrl?: unknown;
+      apiKey?: unknown;
+      model?: unknown;
+    };
+    const requestUrl = typeof body.requestUrl === "string" ? body.requestUrl.trim() : "";
+    const apiKey = typeof body.apiKey === "string" ? body.apiKey.trim() : "";
+    const model = typeof body.model === "string" ? body.model.trim() : "";
+    if (!requestUrl) return c.json({ error: "请填写请求地址" }, 400);
+    if (!model) return c.json({ error: "请填写模型名" }, 400);
+    if (!apiKey) return c.json({ error: "请填写 API Key" }, 400);
+
+    const checkConnection = deps.checkConnection ?? defaultCheckConnection;
+    try {
+      const result = await checkConnection(requestUrl, apiKey, model);
+      return c.json({
+        ok: true,
+        model: result.model,
+        message: "连接成功（模型可达、Key 有效）",
+      });
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "连接检查失败";
       return c.json({ error: message }, 502);
     }
   });

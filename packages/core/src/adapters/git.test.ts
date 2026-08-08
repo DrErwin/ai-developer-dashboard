@@ -100,8 +100,7 @@ describe("GitAdapter", () => {
         return { ok: false, stdout: "", stderr: "fatal: Operation not permitted" };
       }
       if (args[0] === "status") return { ok: true, stdout: "## main\n", stderr: "" };
-      if (args[0] === "rev-parse") return { ok: true, stdout: "abc123\n", stderr: "" };
-      return { ok: true, stdout: "commit\u001fTest\u001f2026-08-03T00:00:00Z\n", stderr: "" };
+      return { ok: true, stdout: "abc123\u001fcommit\u001fTest\u001f2026-08-03T00:00:00Z\n", stderr: "" };
     };
     const adapter = new GitAdapter(6, {
       platform: "darwin",
@@ -133,6 +132,21 @@ describe("GitAdapter", () => {
 
     expect(result.size).toBe(1);
     expect(calls).toBe(1);
+  });
+
+  it("uses status and log only for an accessible repository", async () => {
+    const calls: string[][] = [];
+    const runner: GitRunner = async (_cwd, args) => {
+      calls.push(args);
+      if (args[0] === "status") return { ok: true, stdout: "## main\n", stderr: "" };
+      return { ok: true, stdout: "abc123\u001fcommit\u001fTest\u001f2026-08-03T00:00:00Z\n", stderr: "" };
+    };
+
+    const snap = await new GitAdapter(6, { runner }).snapshotOne(repo);
+
+    expect(calls.map((args) => args[0])).toEqual(["status", "log"]);
+    expect(snap.headSha).toBe("abc123");
+    expect(snap.headCommit?.subject).toBe("commit");
   });
 });
 

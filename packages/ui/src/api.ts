@@ -135,6 +135,12 @@ export interface HealthResponse {
 /** Settings returned to the local settings page, including the current provider's saved key. */
 export type SettingsResponse = Settings & { apiKey: string };
 
+export interface ConnectionCheckResponse {
+  ok: true;
+  model: string;
+  message: string;
+}
+
 /** base64url-encode a canonical path for the :enc route param (mirrors the server). */
 export function encodePath(canonical: string): string {
   const b64 = btoa(unescape(encodeURIComponent(canonical)));
@@ -333,6 +339,16 @@ export const api = {
     });
     return Array.isArray(body.models) ? body.models : [];
   },
+  checkConnection: (
+    requestUrl: string,
+    apiKey: string,
+    model: string,
+  ): Promise<ConnectionCheckResponse> =>
+    request<ConnectionCheckResponse>("/api/check-connection", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ requestUrl, apiKey, model }),
+    }),
   synthesize: (canonical: string): Promise<{ project: UnifiedProject; outcome: SynthOutcome }> =>
     request(`/api/projects/${encodePath(canonical)}/synthesize`, { method: "POST" }),
   synthesizeAll,

@@ -93,6 +93,7 @@ export interface ProviderPreset {
   requestUrl: string;
   recommendedModel: string;
   protocol: "openai-chat-completions" | "anthropic-messages";
+  support: "verified" | "unverified" | "unsupported";
 }
 
 export const PROVIDER_PRESETS: ProviderPreset[] = [
@@ -100,8 +101,9 @@ export const PROVIDER_PRESETS: ProviderPreset[] = [
     id: "zhipu",
     label: "智谱 AI",
     requestUrl: "https://open.bigmodel.cn/api/paas/v4/",
-    recommendedModel: "glm-4-flash-250414",
+    recommendedModel: "glm-4.7-flash",
     protocol: "openai-chat-completions",
+    support: "verified",
   },
   {
     id: "openai",
@@ -109,20 +111,23 @@ export const PROVIDER_PRESETS: ProviderPreset[] = [
     requestUrl: "https://api.openai.com/v1/",
     recommendedModel: "gpt-4o-mini",
     protocol: "openai-chat-completions",
+    support: "unverified",
   },
   {
     id: "deepseek",
     label: "DeepSeek",
     requestUrl: "https://api.deepseek.com/",
-    recommendedModel: "deepseek-chat",
+    recommendedModel: "deepseek-v4-flash",
     protocol: "openai-chat-completions",
+    support: "verified",
   },
   {
     id: "kimi",
     label: "月之暗面 / Kimi",
     requestUrl: "https://api.moonshot.cn/v1/",
-    recommendedModel: "moonshot-v1-8k",
+    recommendedModel: "kimi-k3",
     protocol: "openai-chat-completions",
+    support: "verified",
   },
   {
     id: "siliconflow",
@@ -130,6 +135,7 @@ export const PROVIDER_PRESETS: ProviderPreset[] = [
     requestUrl: "https://api.siliconflow.cn/v1/",
     recommendedModel: "Qwen/Qwen2.5-7B-Instruct",
     protocol: "openai-chat-completions",
+    support: "unverified",
   },
   {
     id: "openrouter",
@@ -137,6 +143,7 @@ export const PROVIDER_PRESETS: ProviderPreset[] = [
     requestUrl: "https://openrouter.ai/api/v1/",
     recommendedModel: "openai/gpt-4o-mini",
     protocol: "openai-chat-completions",
+    support: "unverified",
   },
   {
     id: "custom",
@@ -144,6 +151,7 @@ export const PROVIDER_PRESETS: ProviderPreset[] = [
     requestUrl: "",
     recommendedModel: "",
     protocol: "openai-chat-completions",
+    support: "unverified",
   },
   {
     id: "anthropic",
@@ -151,6 +159,7 @@ export const PROVIDER_PRESETS: ProviderPreset[] = [
     requestUrl: "https://api.anthropic.com/v1/",
     recommendedModel: "",
     protocol: "anthropic-messages",
+    support: "unsupported",
   },
 ];
 
@@ -254,7 +263,7 @@ export interface Settings {
 export const DEFAULT_SETTINGS: Settings = {
   provider: "zhipu",
   requestUrl: "https://open.bigmodel.cn/api/paas/v4/",
-  model: "glm-4-flash-250414",
+  model: "glm-4.7-flash",
   hasApiKey: false,
   hasAnthropicKey: false,
   hasOpenAIKey: false,

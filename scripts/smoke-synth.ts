@@ -32,7 +32,7 @@ async function main(): Promise<void> {
     );
     process.exit(1);
   }
-  const model = settings.model || "glm-4-flash-250414";
+  const model = settings.model || "glm-4.7-flash";
   const startedAt = new Date().toISOString();
   console.log(`provider: zhipu | model: ${model} | projects root: ${cfg.dataDir}`);
 

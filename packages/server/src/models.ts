@@ -1,4 +1,5 @@
 import OpenAI from "openai";
+import { describeOpenAICompatibleError } from "./synth/openaiCompatible.js";
 
 /**
  * Fetch available model ids from an OpenAI-compatible service
@@ -22,23 +23,6 @@ export async function listModels(requestUrl: string, apiKey: string): Promise<st
       .filter((id): id is string => typeof id === "string" && id.length > 0);
     return [...new Set(ids)].sort((a, b) => a.localeCompare(b));
   } catch (error) {
-    throw new Error(describeListModelsError(error));
+    throw new Error(describeOpenAICompatibleError(error));
   }
-}
-
-function describeListModelsError(error: unknown): string {
-  if (error instanceof OpenAI.APIConnectionTimeoutError) {
-    return "连接模型服务超时，请检查请求地址和网络";
-  }
-  if (error instanceof OpenAI.APIConnectionError) {
-    return "无法连接到请求地址，请检查地址是否正确、网络是否可用";
-  }
-  if (error instanceof OpenAI.APIError) {
-    const status = error.status;
-    if (status === 401 || status === 403) return `API Key 无效或没有访问权限（HTTP ${status}）`;
-    if (status === 404) return "该服务没有模型列表接口（HTTP 404），请手动输入模型名";
-    if (status === 429) return "请求过于频繁，请稍后再试（HTTP 429）";
-    return `模型服务返回错误（HTTP ${status ?? "未知"}）：${error.message}`;
-  }
-  return `拉取模型列表失败：${error instanceof Error ? error.message : String(error)}`;
 }

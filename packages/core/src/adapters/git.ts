@@ -157,18 +157,13 @@ export class GitAdapter {
     }
 
     const parsed = parseStatus(status.stdout);
-    const [head, log] = await Promise.all([
-      this.runner(dir, ["rev-parse", "HEAD"]),
-      this.runner(dir, ["log", "-1", "--pretty=%s%x1f%an%x1f%cI"]),
-    ]);
+    const log = await this.runner(dir, ["log", "-1", "--pretty=%H%x1f%s%x1f%an%x1f%cI"]);
 
     let headSha: string | null = null;
     let headCommit: StatusSnapshot["headCommit"] = null;
-    if (head.ok && head.stdout.trim()) {
-      headSha = head.stdout.trim();
-    }
     if (log.ok && log.stdout.trim()) {
-      const [subject, author, iso] = log.stdout.trim().split("\x1f");
+      const [sha, subject, author, iso] = log.stdout.trim().split("\x1f");
+      if (sha) headSha = sha;
       const dateMs = iso ? Date.parse(iso) : NaN;
       if (subject && author) {
         headCommit = { subject, author, dateMs: Number.isNaN(dateMs) ? 0 : dateMs };

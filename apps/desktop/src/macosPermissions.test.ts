@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { checkMacOSFullDiskAccess } from "./macosPermissions.js";
+import { checkMacOSFullDiskAccess, resolveMacPermissionAction } from "./macosPermissions.js";
 
 // macOS-only module (Full Disk Access probing); the path expectations assume
 // POSIX semantics, so the whole suite is skipped on other platforms.
@@ -63,5 +63,21 @@ describeMac("checkMacOSFullDiskAccess", () => {
       "/Library/Application Support/com.apple.TCC/TCC.db",
       "/Users/test/Library/Mail",
     ]);
+  });
+});
+
+describe("resolveMacPermissionAction", () => {
+  it("starts immediately when access is granted", () => {
+    expect(resolveMacPermissionAction("granted", "open-settings")).toBe("start");
+  });
+
+  it("keeps the settings and quit choices distinct", () => {
+    expect(resolveMacPermissionAction("denied", "open-settings")).toBe("open-settings");
+    expect(resolveMacPermissionAction("unknown", "quit")).toBe("quit");
+  });
+
+  it("allows a denied or unknown probe to continue in trial mode", () => {
+    expect(resolveMacPermissionAction("denied", "continue")).toBe("start");
+    expect(resolveMacPermissionAction("unknown", "continue")).toBe("start");
   });
 });

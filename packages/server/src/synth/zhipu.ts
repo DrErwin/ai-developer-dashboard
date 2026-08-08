@@ -25,7 +25,7 @@ export class ZhipuProvider extends OpenAICompatibleProvider {
       id: "zhipu",
       apiKey: opts.apiKey,
       requestUrl: ZHIPU_BASE_URL,
-      defaultModel: opts.defaultModel ?? "glm-4-flash-250414",
+      defaultModel: opts.defaultModel ?? "glm-4.7-flash",
     });
   }
 }

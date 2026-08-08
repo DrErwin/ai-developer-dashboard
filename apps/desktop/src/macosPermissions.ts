@@ -12,9 +12,22 @@ export interface MacFullDiskAccessCheck {
   probePath: string;
 }
 
+export type MacPermissionAction = "start" | "open-settings" | "quit";
+
 export interface MacFullDiskAccessOptions {
   homeDir?: string;
   probe?: (probePath: string) => void;
+}
+
+/** Keep the permission dialog's user choice independent from Electron APIs. */
+export function resolveMacPermissionAction(
+  status: MacFullDiskAccessStatus,
+  choice: "open-settings" | "quit" | "continue",
+): MacPermissionAction {
+  if (status === "granted") return "start";
+  if (choice === "open-settings") return "open-settings";
+  if (choice === "continue") return "start";
+  return "quit";
 }
 
 function probePath(probePath: string): void {

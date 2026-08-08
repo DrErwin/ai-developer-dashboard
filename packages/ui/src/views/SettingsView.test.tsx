@@ -22,6 +22,13 @@ describe("settings startup and provider guard", () => {
         }
         return jsonResponse({ models: ["glm-4-air", "glm-4-flash"] });
       }
+      if (url.endsWith("/api/check-connection")) {
+        const body = JSON.parse(init?.body?.toString() ?? "{}");
+        if (body.apiKey === "bad-key") {
+          return jsonResponse({ error: "API Key 无效或没有访问权限（HTTP 401）" }, 502);
+        }
+        return jsonResponse({ ok: true, model: body.model, message: "连接成功（模型可达、Key 有效）" });
+      }
       if (init?.method === "PUT") {
         const patch = JSON.parse(init.body?.toString() ?? "{}") as { apiKey?: string; zhipuApiKey?: string };
         savedApiKey = patch.zhipuApiKey ?? patch.apiKey ?? savedApiKey;
@@ -96,9 +103,9 @@ describe("settings startup and provider guard", () => {
 
     // Picking from the dropdown fills the input; manual typing still works.
     fireEvent.change(picker, { target: { value: "glm-4-air" } });
-    expect(screen.getByPlaceholderText("glm-4-flash-250414")).toHaveValue("glm-4-air");
-    fireEvent.change(screen.getByPlaceholderText("glm-4-flash-250414"), { target: { value: "custom-model" } });
-    expect(screen.getByPlaceholderText("glm-4-flash-250414")).toHaveValue("custom-model");
+    expect(screen.getByPlaceholderText("glm-4.7-flash")).toHaveValue("glm-4-air");
+    fireEvent.change(screen.getByPlaceholderText("glm-4.7-flash"), { target: { value: "custom-model" } });
+    expect(screen.getByPlaceholderText("glm-4.7-flash")).toHaveValue("custom-model");
   });
 
   it("asks for the request URL instead of silently disabling the fetch", async () => {
@@ -138,5 +145,37 @@ describe("settings startup and provider guard", () => {
     fireEvent.click(screen.getByRole("button", { name: "拉取模型" }));
 
     await screen.findByText(/API Key 无效或没有访问权限/);
+  });
+
+  it("checks the current unsaved URL, model, and key", async () => {
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
+    render(<ThemeProvider><QueryClientProvider client={client}><SettingsView /></QueryClientProvider></ThemeProvider>);
+    await screen.findByDisplayValue("qa-model");
+
+    fireEvent.click(screen.getByRole("button", { name: "连接检查" }));
+
+    await screen.findByText("连接成功（模型可达、Key 有效）");
+    const request = requests.find((item) => item.url.endsWith("/api/check-connection"));
+    expect(request?.body).toContain('"model":"qa-model"');
+    expect(request?.body).toContain('"apiKey":"stored-key"');
+  });
+
+  it("clears an old connection result after changing the checked model", async () => {
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
+    render(<ThemeProvider><QueryClientProvider client={client}><SettingsView /></QueryClientProvider></ThemeProvider>);
+    await screen.findByDisplayValue("qa-model");
+    fireEvent.click(screen.getByRole("button", { name: "连接检查" }));
+    await screen.findByText("连接成功（模型可达、Key 有效）");
+
+    fireEvent.change(screen.getByPlaceholderText("glm-4.7-flash"), { target: { value: "changed-model" } });
+    await waitFor(() => expect(screen.queryByText("连接成功（模型可达、Key 有效）")).toBeNull());
+  });
+
+  it("shows the unverified warning for providers outside the formal support matrix", async () => {
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
+    render(<ThemeProvider><QueryClientProvider client={client}><SettingsView /></QueryClientProvider></ThemeProvider>);
+    await screen.findByDisplayValue("qa-model");
+    fireEvent.change(screen.getByRole("combobox", { name: "模型提供商" }), { target: { value: "openai" } });
+    expect(screen.getByText("未验证，不保证可用：仍可自行填写并尝试 OpenAI 兼容接口。")).toBeInTheDocument();
   });
 });

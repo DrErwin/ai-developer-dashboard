@@ -132,6 +132,59 @@ describe("createApp", () => {
     expect(body.error).toContain("API Key 无效");
   });
 
+  it("POST /api/check-connection uses unsaved values and never echoes the key", async () => {
+    const checkConnection = vi.fn(async (requestUrl: string, apiKey: string, model: string) => {
+      expect({ requestUrl, apiKey, model }).toEqual({
+        requestUrl: "https://api.example.test/v1/",
+        apiKey: "sk-secret",
+        model: "example-model",
+      });
+      return { model };
+    });
+    const res = await createApp({ ...deps(), checkConnection }).request("/api/check-connection", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        requestUrl: "https://api.example.test/v1/",
+        apiKey: "sk-secret",
+        model: "example-model",
+      }),
+    });
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({
+      ok: true,
+      model: "example-model",
+      message: "连接成功（模型可达、Key 有效）",
+    });
+    expect(checkConnection).toHaveBeenCalledOnce();
+  });
+
+  it("POST /api/check-connection validates required fields and classifies failures", async () => {
+    const app = createApp({
+      ...deps(),
+      checkConnection: async () => {
+        throw new Error("API Key 无效或没有访问权限（HTTP 401）");
+      },
+    });
+    const missing = await app.request("/api/check-connection", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ requestUrl: "https://example.com/v1/", model: "m" }),
+    });
+    expect(missing.status).toBe(400);
+    expect((await missing.json() as any).error).toContain("API Key");
+
+    const failed = await app.request("/api/check-connection", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ requestUrl: "https://example.com/v1/", model: "m", apiKey: "sk-secret" }),
+    });
+    expect(failed.status).toBe(502);
+    const body = await failed.text();
+    expect(body).toContain("API Key 无效");
+    expect(body).not.toContain("sk-secret");
+  });
+
   it("GET /api/projects returns the collected projects", async () => {
     const res = await createApp(deps()).request("/api/projects");
     expect(res.status).toBe(200);
@@ -166,10 +219,25 @@ describe("createApp", () => {
     expect(res.status).toBe(400);
   });
 
-  it("PUT /api/settings rejects providers that are not implemented", async () => {
+  it("PUT /api/settings keeps unverified OpenAI-compatible providers usable", async () => {
     const res = await createApp(deps()).request("/api/settings", {
       method: "PUT",
-      body: JSON.stringify({ provider: "openai", anthropicApiKey: "sk-secret" }),
+      body: JSON.stringify({
+        provider: "openai",
+        requestUrl: "https://api.openai.com/v1/",
+        model: "gpt-4o-mini",
+        apiKey: "sk-secret",
+      }),
+      headers: { "content-type": "application/json" },
+    });
+    expect(res.status).toBe(200);
+    expect(store.getSettings().provider).toBe("openai");
+  });
+
+  it("PUT /api/settings keeps Anthropic visible but rejects its unsupported protocol", async () => {
+    const res = await createApp(deps()).request("/api/settings", {
+      method: "PUT",
+      body: JSON.stringify({ provider: "anthropic", apiKey: "sk-secret" }),
       headers: { "content-type": "application/json" },
     });
     expect(res.status).toBe(400);

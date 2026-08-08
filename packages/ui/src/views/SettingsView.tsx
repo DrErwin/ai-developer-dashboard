@@ -26,6 +26,9 @@ export function SettingsView() {
   const [modelsLoading, setModelsLoading] = useState(false);
   const [modelsMessage, setModelsMessage] = useState("");
   const [modelsError, setModelsError] = useState(false);
+  const [connectionLoading, setConnectionLoading] = useState(false);
+  const [connectionMessage, setConnectionMessage] = useState("");
+  const [connectionError, setConnectionError] = useState(false);
 
   // The fetched list belongs to a specific (requestUrl, apiKey) pair — drop it
   // as soon as either input changes so a stale list can't mislead selection.
@@ -34,6 +37,12 @@ export function SettingsView() {
     setModelsMessage("");
     setModelsError(false);
   }, [requestUrl, apiKey]);
+
+  // A successful check belongs to exactly the values that were checked.
+  useEffect(() => {
+    setConnectionMessage("");
+    setConnectionError(false);
+  }, [requestUrl, apiKey, model]);
 
   useEffect(() => {
     if (!data) return;
@@ -103,6 +112,45 @@ export function SettingsView() {
     });
   };
 
+  const onCheckConnection = async () => {
+    if (!requestUrl.trim()) {
+      setConnectionError(true);
+      setConnectionMessage("请填写请求地址，再进行连接检查");
+      return;
+    }
+    if (!model.trim()) {
+      setConnectionError(true);
+      setConnectionMessage("请填写模型名，再进行连接检查");
+      return;
+    }
+    if (!apiKey.trim()) {
+      setConnectionError(true);
+      setConnectionMessage("请填写 API Key，再进行连接检查");
+      return;
+    }
+
+    setConnectionLoading(true);
+    setConnectionMessage("");
+    setConnectionError(false);
+    try {
+      const result = await api.checkConnection(requestUrl, apiKey, model);
+      setConnectionMessage(result.message);
+    } catch (error) {
+      setConnectionError(true);
+      setConnectionMessage(error instanceof Error ? error.message : "连接检查失败");
+    } finally {
+      setConnectionLoading(false);
+    }
+  };
+
+  const currentPreset = providerPreset(provider);
+  const supportMessage =
+    currentPreset?.support === "verified"
+      ? "正式支持：已纳入本版本的自动化与真实验收范围。"
+      : currentPreset?.support === "unsupported"
+        ? "协议尚未支持：当前版本不能调用 Anthropic Messages 接口。"
+        : "未验证，不保证可用：仍可自行填写并尝试 OpenAI 兼容接口。";
+
   return (
     <div className="page-rise mx-auto max-w-4xl space-y-6">
       <div>
@@ -121,8 +169,12 @@ export function SettingsView() {
         description="只在你主动生成或允许刷新总结时调用模型。"
       >
         <div className="grid gap-4 md:grid-cols-2">
-          <Field label="模型提供商">
+          <div>
+            <label htmlFor="provider" className="block">
+              <span className="mb-1.5 block text-xs font-semibold ui-muted">模型提供商</span>
             <select
+              id="provider"
+              aria-label="模型提供商"
               value={provider}
               onChange={(event) => {
                 const next = event.target.value as ProviderId;
@@ -141,11 +193,20 @@ export function SettingsView() {
                   value={preset.id}
                   disabled={preset.protocol !== "openai-chat-completions"}
                 >
-                  {preset.label}{preset.id === "zhipu" ? "（默认）" : ""}
+                  {preset.label}
+                  {preset.support === "verified"
+                    ? preset.id === "zhipu"
+                      ? "（正式支持，默认）"
+                      : "（正式支持）"
+                    : preset.support === "unsupported"
+                      ? "（协议尚未支持）"
+                      : "（未验证，不保证可用）"}
                 </option>
               ))}
             </select>
-          </Field>
+            </label>
+            <p className="mt-1.5 text-xs ui-muted">{supportMessage}</p>
+          </div>
           <Field label="请求地址（OpenAI Chat Completions）">
             <input
               name="requestUrl"
@@ -165,7 +226,7 @@ export function SettingsView() {
                 spellCheck={false}
                 value={model}
                 onChange={(event) => setModel(event.target.value)}
-                placeholder="glm-4-flash-250414"
+                placeholder="glm-4.7-flash"
                 className="ui-input"
               />
               <button
@@ -215,6 +276,26 @@ export function SettingsView() {
           <div className="rounded-xl border p-3 text-xs leading-5 ui-muted ui-divider">
             预设只会填入推荐地址和模型；地址、模型和 API Key 都可以自行修改。已保存的 Key 会回显在本机设置页，请注意屏幕共享。
           </div>
+        </div>
+
+        <div className="mt-3 flex flex-wrap items-center gap-3">
+          <button
+            type="button"
+            onClick={onCheckConnection}
+            disabled={connectionLoading}
+            title="使用当前页面填写的请求地址、模型和 API Key 做一次最小真实调用"
+            className="ui-button px-3 py-1.5 text-xs"
+          >
+            {connectionLoading ? "检查中…" : "连接检查"}
+          </button>
+          {connectionMessage && (
+            <p
+              role="status"
+              className={`text-xs ${connectionError ? "ui-danger" : "ui-muted"}`}
+            >
+              {connectionMessage}
+            </p>
+          )}
         </div>
       </SettingsSection>
 
